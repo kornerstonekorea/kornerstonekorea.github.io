@@ -25,6 +25,7 @@
   a.tool:hover { border-color:var(--accent); }
   .tool b { display:block; font-size:16px; color:var(--accent); }
   .tool span { font-size:15px; font-weight:600; color:var(--accent); }
+  .tool small { display:block; margin-top:3px; font-size:13px; color:var(--muted); line-height:1.45; }
   .foot { margin-top:20px; font-size:12px; color:var(--muted); text-align:center; }
   /* 화면 테마 메뉴 (⋮ → System / Light / Dark) — 각 툴과 같은 모양 */
   .thcorner { position:fixed; top:16px; right:16px; }
@@ -66,16 +67,16 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   <h1>Tools</h1>
   <p class="brand">한국코너스톤어드바이져 업무 도구</p>
   <a class="tool" href="/qtool/">
-    <div><span>Questionnaire Response Check</span></div>
+    <div><span>Questionnaire Response Check</span><small>마진 계산 전, 내수·수출·원가 자료의 정합성과 이상치를 점검합니다</small></div>
   </a>
   <a class="tool" href="/mctool/">
-    <div><span>Margin Calculation</span></div>
+    <div><span>Margin Calculation</span><small>케이스를 골라 내수·수출·원가 자료로 덤핑마진을 계산합니다</small></div>
   </a>
   <a class="tool" href="/mtool/">
-    <div><span>Margin Analysis</span></div>
+    <div><span>Margin Analysis</span><small>계산 결과(EXALL·COPTEST)로 덤핑률을 월별·세그먼트별로 분석합니다</small></div>
   </a>
   <a class="tool" href="/m2tool/">
-    <div><span>Margin Difference Analysis</span></div>
+    <div><span>Margin Difference Analysis</span><small>같은 케이스의 차수별·월별 덤핑률 차이가 어디서 생겼는지 분석합니다</small></div>
   </a>
 </main>
 <script>
