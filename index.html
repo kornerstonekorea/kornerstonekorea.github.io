@@ -95,6 +95,10 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   document.addEventListener("click", function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
   // 다른 탭(툴)에서 테마를 바꾸면 이 화면도 따라감
+  // 툴 카드를 누르는 순간 지금 이 화면의 테마를 모든 툴 키에 다시 저장 → 넘어간 툴도 같은 색상
+  //   (나중에 추가된 툴(예: MC.Tool)은 예전에 고른 테마 값이 없을 수 있어서)
+  function sync() { var t = get(); try { THEME_KEYS.forEach(function (k) { t === "system" ? localStorage.removeItem(k) : localStorage.setItem(k, t); }); } catch (_) {} }
+  document.querySelectorAll("a.tool").forEach(function (a) { a.addEventListener("click", sync); a.addEventListener("auxclick", sync); });
   window.addEventListener("storage", function (e) { if (e.key === "tools.theme") { var t = e.newValue || "system"; if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); mark(t); } });
 })();
 </script>
