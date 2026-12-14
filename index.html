@@ -13,6 +13,17 @@
   }
   :root[data-theme="dark"] { color-scheme:dark; --bg:#0f1318; --card:#1b2129; --ink:#e6eaf0; --muted:#97a1ad; --line:#2f3844; --accent:#5b8fd6; }
   * { box-sizing:border-box; }
+  /* 크리스마스 (12/1 ~ 1/6 에만 보임): 트리를 누르면 눈 + 오르골 연주(공공 저작물 Jingle Bells, 브라우저가 직접 연주) */
+  .box { position:relative; }
+  .xmas { position:absolute; top:18px; right:18px; width:34px; height:34px; display:grid; place-items:center; padding:0;
+          border:1px solid transparent; border-radius:8px; background:none; cursor:pointer; }
+  .xmas[hidden] { display:none; }
+  .xmas:hover { border-color:var(--line); }
+  .xmas:hover svg { animation:xwig .6s ease-in-out; }
+  .xmas[aria-pressed="true"] { border-color:var(--line); background:var(--bg); }
+  .xmas[aria-pressed="true"] .star { filter:drop-shadow(0 0 3px #ffd54a); }
+  @keyframes xwig { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-8deg); } 75% { transform:rotate(8deg); } }
+  #snow { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:40; }
   body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
          font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;
          display:flex; align-items:center; justify-content:center; padding:16px; }
@@ -67,6 +78,14 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   </div>
 </div>
 <main class="box">
+  <button type="button" class="xmas" id="xmas" hidden aria-pressed="false" title="크리스마스 모드 켜기 (눈 + 음악)" aria-label="크리스마스 모드">
+    <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
+      <path class="star" d="M11 0.6l1.25 2.6 2.85.35-2.1 1.95.55 2.8L11 6.9 8.45 8.3 9 5.5 6.9 3.55l2.85-.35z" fill="#f4c430"/>
+      <path d="M11 6.5L5.5 12h2.8L4 17h3.3L3 21.5h16L14.7 17H18l-4.3-5h2.8z" fill="#2e8b57"/>
+      <circle cx="8.6" cy="14.6" r="1" fill="#e5484d"/><circle cx="13.6" cy="17.8" r="1" fill="#f4c430"/><circle cx="9.4" cy="19.6" r="1" fill="#4c8ee6"/>
+      <rect x="9.6" y="21.5" width="2.8" height="2.4" fill="#8b5a2b"/>
+    </svg>
+  </button>
   <h1>Tools</h1>
   <p class="brand">한국코너스톤어드바이져 업무 도구</p>
   <a class="tool" href="/qtool/">
@@ -104,6 +123,84 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   function sync() { var t = get(); try { THEME_KEYS.forEach(function (k) { t === "system" ? localStorage.removeItem(k) : localStorage.setItem(k, t); }); } catch (_) {} }
   document.querySelectorAll("a.tool").forEach(function (a) { a.addEventListener("click", sync); a.addEventListener("auxclick", sync); });
   window.addEventListener("storage", function (e) { if (e.key === "tools.theme") { var t = e.newValue || "system"; if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); mark(t); } });
+})();
+</script>
+<script>
+/* ----- 크리스마스 모드: 12/1 ~ 1/6 에만 트리 표시 · 누르면 눈 + 오르골 (다시 누르면 끔, 켠 상태는 저장하지 않음) ----- */
+(function () {
+  var d = new Date(), m = d.getMonth(), day = d.getDate();
+  if (!(m === 11 || (m === 0 && day <= 6))) return;
+  var btn = document.getElementById("xmas"); btn.hidden = false;
+  var on = false, cv = null, ctx2 = null, flakes = [], raf = 0, ac = null, master = null, timer = 0, next = 0, idx = 0;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* 눈 */
+  function isLight() { var c = getComputedStyle(document.documentElement).getPropertyValue("--card").trim().toLowerCase(); return c === "#ffffff" || c === "#fff"; }
+  function size() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+  function flake(top) {
+    return { x: Math.random() * innerWidth, y: top ? -10 : Math.random() * innerHeight, r: 1 + Math.random() * 2.6,
+             v: (reduce ? 0.25 : 0.5) + Math.random() * (reduce ? 0.4 : 1.1), a: Math.random() * 6.28, w: 0.3 + Math.random() * 0.7 };
+  }
+  var color = "#fff", tick = 0;
+  function frame() {
+    if (tick++ % 30 === 0) color = isLight() ? "rgba(130,155,185,.85)" : "rgba(255,255,255,.85)";
+    var k = devicePixelRatio; ctx2.setTransform(k, 0, 0, k, 0, 0); ctx2.clearRect(0, 0, innerWidth, innerHeight); ctx2.fillStyle = color;
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i]; f.y += f.v; f.a += 0.01; f.x += Math.sin(f.a) * f.w * 0.5;
+      if (f.y > innerHeight + 6) flakes[i] = flake(true);
+      ctx2.beginPath(); ctx2.arc(f.x, f.y, f.r, 0, 6.283); ctx2.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function snowOn() {
+    cv = document.createElement("canvas"); cv.id = "snow"; document.body.appendChild(cv); ctx2 = cv.getContext("2d"); size();
+    var n = reduce ? 25 : Math.max(60, Math.min(110, Math.round(innerWidth * innerHeight / 14000)));
+    flakes = []; for (var i = 0; i < n; i++) flakes.push(flake(false));
+    addEventListener("resize", size); raf = requestAnimationFrame(frame);
+  }
+  function snowOff() { cancelAnimationFrame(raf); removeEventListener("resize", size); if (cv) cv.remove(); cv = null; flakes = []; }
+
+  /* 오르골: Jingle Bells 후렴 (J. Pierpont, 1857 · 공공 저작물) — 음 이름, 박자 */
+  var F = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
+  var SONG = [["E5",1],["E5",1],["E5",2], ["E5",1],["E5",1],["E5",2], ["E5",1],["G5",1],["C5",1.5],["D5",.5], ["E5",4],
+              ["F5",1],["F5",1],["F5",1.5],["F5",.5], ["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5], ["E5",1],["D5",1],["D5",1],["E5",1], ["D5",2],["G5",2],
+              ["E5",1],["E5",1],["E5",2], ["E5",1],["E5",1],["E5",2], ["E5",1],["G5",1],["C5",1.5],["D5",.5], ["E5",4],
+              ["F5",1],["F5",1],["F5",1.5],["F5",.5], ["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5], ["G5",1],["G5",1],["F5",1],["D5",1], ["C5",4], [null,2]];
+  var BEAT = 0.42;
+  function note(f, t, len) {
+    [[1, 1], [2, 0.35], [3, 0.12]].forEach(function (h) {          // 오르골 느낌: 배음 몇 개 + 빠른 감쇠
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = f * h[0];
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(h[1], t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(0.5, len * 1.6));
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + Math.max(0.55, len * 1.7));
+    });
+  }
+  function schedule() {
+    while (next < ac.currentTime + 0.3) {
+      var s = SONG[idx], len = s[1] * BEAT;
+      if (s[0]) note(F[s[0]], next, len);
+      next += len; idx = (idx + 1) % SONG.length;
+    }
+  }
+  function musicOn() {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    ac.resume(); master = ac.createGain(); master.gain.value = 0.07; master.connect(ac.destination);
+    idx = 0; next = ac.currentTime + 0.1; schedule(); timer = setInterval(schedule, 100);
+  }
+  function musicOff() {
+    clearInterval(timer); timer = 0;
+    if (master) { var g = master; g.gain.setTargetAtTime(0, ac.currentTime, 0.05); setTimeout(function () { g.disconnect(); }, 400); master = null; }
+  }
+
+  function set(v) {
+    on = v; btn.setAttribute("aria-pressed", String(v));
+    btn.title = v ? "크리스마스 모드 끄기" : "크리스마스 모드 켜기 (눈 + 음악)";
+    if (v) { snowOn(); musicOn(); } else { snowOff(); musicOff(); }
+  }
+  btn.addEventListener("click", function () { set(!on); });
+  // 다른 탭을 보는 동안은 소리 멈춤
+  document.addEventListener("visibilitychange", function () { if (!ac || !on) return; if (document.hidden) ac.suspend(); else ac.resume(); });
 })();
 </script>
 </body>
