@@ -137,24 +137,64 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   /* 눈 */
   function isLight() { var c = getComputedStyle(document.documentElement).getPropertyValue("--card").trim().toLowerCase(); return c === "#ffffff" || c === "#fff"; }
   function size() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
-  function flake(top) {
-    return { x: Math.random() * innerWidth, y: top ? -10 : Math.random() * innerHeight, r: 1 + Math.random() * 2.6,
-             v: (reduce ? 0.25 : 0.5) + Math.random() * (reduce ? 0.4 : 1.1), a: Math.random() * 6.28, w: 0.3 + Math.random() * 0.7 };
+  /* 눈송이 모양: 육각 결정 3종 + 부드러운 동그란 눈 — 미리 그려 둔 그림(sprite)을 돌려 가며 찍음 */
+  var SP = 64, sprites = [], spColor = "";
+  function crystal(g, kind) {
+    var c = SP / 2, R = SP * 0.46;
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (var k = 0; k < 6; k++) {
+      g.save(); g.translate(c, c); g.rotate(k * Math.PI / 3);
+      g.lineWidth = SP * 0.05; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+      g.lineWidth = SP * 0.04;
+      if (kind === 0) {                       // 가지 두 쌍 (고전 눈 결정)
+        [[0.42, 0.2], [0.68, 0.15]].forEach(function (b) { var y = -R * b[0], L = R * b[1] * 1.6;
+          g.beginPath(); g.moveTo(0, y); g.lineTo(-L * 0.7, y - L * 0.7); g.moveTo(0, y); g.lineTo(L * 0.7, y - L * 0.7); g.stroke(); });
+      } else if (kind === 1) {                // 끝이 V 모양 + 안쪽 잔가지
+        var y = -R * 0.78, L = R * 0.22;
+        g.beginPath(); g.moveTo(0, y); g.lineTo(-L, y - L); g.moveTo(0, y); g.lineTo(L, y - L); g.stroke();
+        g.beginPath(); g.moveTo(0, -R * 0.3); g.lineTo(R * 0.26, -R * 0.15); g.stroke();
+      } else {                                // 끝마다 작은 동그라미 + 짧은 가지
+        g.beginPath(); g.arc(0, -R * 0.86, SP * 0.045, 0, 6.283); g.fill();
+        var y2 = -R * 0.5, L2 = R * 0.2;
+        g.beginPath(); g.moveTo(0, y2); g.lineTo(-L2, y2 - L2); g.moveTo(0, y2); g.lineTo(L2, y2 - L2); g.stroke();
+      }
+      g.restore();
+    }
+    g.beginPath(); g.arc(c, c, SP * 0.05, 0, 6.283); g.fill();
   }
-  var color = "#fff", tick = 0;
+  function makeSprites(col) {
+    sprites = [0, 1, 2, 3].map(function (kind) {
+      var cvs = document.createElement("canvas"); cvs.width = cvs.height = SP; var g = cvs.getContext("2d");
+      g.strokeStyle = g.fillStyle = col;
+      if (kind < 3) { g.shadowColor = col; g.shadowBlur = SP * 0.06; crystal(g, kind); }
+      else { var gr = g.createRadialGradient(SP / 2, SP / 2, 0, SP / 2, SP / 2, SP / 2);
+             gr.addColorStop(0, col); gr.addColorStop(0.45, col); gr.addColorStop(1, "rgba(255,255,255,0)");
+             g.globalAlpha = 0.9; g.fillStyle = gr; g.beginPath(); g.arc(SP / 2, SP / 2, SP / 2, 0, 6.283); g.fill(); }
+      return cvs;
+    });
+    spColor = col;
+  }
+  function flake(top) {
+    var crys = Math.random() < 0.7, sz = crys ? 9 + Math.random() * 11 : 3 + Math.random() * 4;
+    return { x: Math.random() * innerWidth, y: top ? -sz : Math.random() * innerHeight, s: sz, kind: crys ? Math.floor(Math.random() * 3) : 3,
+             v: (reduce ? 0.25 : 0.45) + Math.random() * (reduce ? 0.35 : 0.9) + (crys ? 0 : 0.2), a: Math.random() * 6.28, w: 0.3 + Math.random() * 0.7,
+             rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 0.02, o: 0.65 + Math.random() * 0.35 };
+  }
+  var tick = 0;
   function frame() {
-    if (tick++ % 30 === 0) color = isLight() ? "rgba(130,155,185,.85)" : "rgba(255,255,255,.85)";
-    var k = devicePixelRatio; ctx2.setTransform(k, 0, 0, k, 0, 0); ctx2.clearRect(0, 0, innerWidth, innerHeight); ctx2.fillStyle = color;
+    if (tick++ % 30 === 0) { var col = isLight() ? "rgb(120,150,185)" : "rgb(255,255,255)"; if (col !== spColor) makeSprites(col); }
+    var k = devicePixelRatio; ctx2.setTransform(k, 0, 0, k, 0, 0); ctx2.clearRect(0, 0, innerWidth, innerHeight);
     for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i]; f.y += f.v; f.a += 0.01; f.x += Math.sin(f.a) * f.w * 0.5;
-      if (f.y > innerHeight + 6) flakes[i] = flake(true);
-      ctx2.beginPath(); ctx2.arc(f.x, f.y, f.r, 0, 6.283); ctx2.fill();
+      var f = flakes[i]; f.y += f.v; f.a += 0.01; f.x += Math.sin(f.a) * f.w * 0.5; f.rot += f.spin;
+      if (f.y > innerHeight + f.s) { flakes[i] = flake(true); continue; }
+      ctx2.save(); ctx2.globalAlpha = f.o; ctx2.translate(f.x, f.y); ctx2.rotate(f.rot);
+      ctx2.drawImage(sprites[f.kind], -f.s / 2, -f.s / 2, f.s, f.s); ctx2.restore();
     }
     raf = requestAnimationFrame(frame);
   }
   function snowOn() {
     cv = document.createElement("canvas"); cv.id = "snow"; document.body.appendChild(cv); ctx2 = cv.getContext("2d"); size();
-    var n = reduce ? 25 : Math.max(60, Math.min(110, Math.round(innerWidth * innerHeight / 14000)));
+    var n = reduce ? 25 : Math.max(45, Math.min(85, Math.round(innerWidth * innerHeight / 19000)));
     flakes = []; for (var i = 0; i < n; i++) flakes.push(flake(false));
     addEventListener("resize", size); raf = requestAnimationFrame(frame);
   }
