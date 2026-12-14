@@ -241,7 +241,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
 
 
   /* 산타 썰매 (빨간 옷 · 가로 약 360px): 크리스마스 모드에서만, 카드 뒤 배경
-   *   박스 위를 오른쪽 → 왼쪽 → 5초 쉼 → 박스 아래를 왼쪽 → 오른쪽 → 5초 쉼 → 반복 */
+   *   박스 위를 오른쪽 → 왼쪽 → 3초 쉼 → 박스 아래를 왼쪽 → 오른쪽 → 3초 쉼 → 반복 */
   var SLEIGH = '<svg width="180" height="60" viewBox="0 0 180 60" aria-hidden="true">' +
     '<defs><g id="deer" stroke-linecap="round" stroke-linejoin="round">' +
       '<ellipse cx="16" cy="14" rx="10" ry="4.6" fill="#9a6b3f"/><path d="M8 12 L3.5 6.5" stroke="#9a6b3f" stroke-width="3"/>' +
@@ -302,7 +302,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
       sky.appendChild(sp); setTimeout(function () { sp.remove(); }, 1250);
     }
     if (p < 1) sRaf = requestAnimationFrame(step);
-    else { sl.style.transform = "translate(-9999px,-9999px)"; leg = 1 - leg; sWait = setTimeout(launch, 5000); }
+    else { sl.style.transform = "translate(-9999px,-9999px)"; leg = 1 - leg; sWait = setTimeout(launch, 3000); }
   }
   function santaOff() { cancelAnimationFrame(sRaf); clearTimeout(sWait); if (sky) sky.remove(); sky = sl = fly = null; }
 
