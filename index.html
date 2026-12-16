@@ -61,6 +61,15 @@
                    font:inherit; font-size:13px; cursor:pointer; }
   .thmenu button:hover { background:color-mix(in srgb, var(--accent) 10%, transparent); }
   .thmenu button.on { background:color-mix(in srgb, var(--accent) 16%, transparent); border-color:var(--accent); color:var(--accent); font-weight:600; }
+  /* 회사 계정 로그인 (포털이 문 역할 · 툴 목록은 로그인 뒤에) */
+  #login[hidden], #tools[hidden] { display:none; }
+  #login { text-align:center; padding:6px 0 2px; }
+  #gBtn { display:flex; justify-content:center; min-height:44px; margin:4px 0 14px; }
+  .note { margin:0; font-size:13px; color:var(--muted); }
+  .gstat { min-height:18px; margin-top:10px; font-size:13px; color:var(--muted); }
+  .gstat.err { color:#d14343; }
+  .who { margin-top:18px; font-size:12px; color:var(--muted); text-align:center; }
+  .who button { border:none; background:none; padding:0 0 0 8px; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; }
 </style>
 <script>
 // 화면 테마: 이 사이트(tools.kornerstonekorea.com) 공통 설정 — 여기서 고르면 Q.Tool · M.Tool · M2.Tool · MC.Tool 에도 그대로 적용
@@ -94,6 +103,12 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   </button>
   <h1>Tools</h1>
   <p class="brand">한국코너스톤어드바이져 업무 도구</p>
+  <div id="login" hidden>
+    <div id="gBtn"></div>
+    <p class="note">회사 계정(@kornerstonekorea.com)만 접속할 수 있습니다.</p>
+    <div class="gstat" id="gStat" role="status"></div>
+  </div>
+  <div id="tools" hidden>
   <a class="tool" href="/qtool/">
     <div><div class="nm"><span>Questionnaire Response Check</span><em>마진 계산 전</em></div><small>내수·수출·원가 자료의 정합성과 이상치를 점검합니다</small></div>
   </a>
@@ -106,7 +121,89 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   <a class="tool" href="/m2tool/">
     <div><div class="nm"><span>Margin Difference Analysis</span><em>마진 계산 후</em></div><small>같은 케이스의 차수별·월별 덤핑률 차이 요인을 분석합니다</small></div>
   </a>
+  <div class="who"><span id="who"></span><button type="button" id="logout">로그아웃</button></div>
+  </div>
 </main>
+<script>
+/* ----- 회사 계정 로그인: 포털이 문 역할 (2026-12-16)
+ *   - 들어오면 회사 Google 계정 확인 → 같은 Apps Script 에서 네 툴 열쇠를 받아 12시간 기억 → 툴 목록 표시
+ *   - 툴은 포털에서 눌러 들어올 때만 기억된 열쇠로 바로 열림 (주소 직접 입력 · 기억 없음 → 포털로)
+ *   - 접속기록: 툴별로 한 줄씩, 버전 칸 "포털"
+ *   - CLIENT_ID · SCRIPT_URL 은 각 툴 build/settings.json 과 같은 값 (바뀌면 여기도 바꿀 것) ----- */
+(function () {
+  var CLIENT_ID = "189315431172-3qcqn5ltvjn0pr0hhmhep08pr6i4d7oj.apps.googleusercontent.com", SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz3tTS3UkVIYdGxmI1OEQDgzf2oCQnLOYv3DAf-lRhoJQp4LO63ydyT9BFj0h1UdsBnlg/exec", DOMAIN = "kornerstonekorea.com", HOURS = 12;
+  var SESS = { "Q.Tool": "qtool.sess", "MC.Tool": "mctool.sess", "M.Tool": "mtool.sess", "M2tool": "m2tool.sess" };
+  var $ = function (id) { return document.getElementById(id); };
+  function read(k) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v && v.k && v.exp > Date.now() ? v : null; } catch (_) { return null; } }
+  function current() { var vs = Object.keys(SESS).map(function (t) { return read(SESS[t]); }); return vs.every(Boolean) ? vs[0] : null; }
+  function clearAll() { try { Object.keys(SESS).forEach(function (t) { localStorage.removeItem(SESS[t]); }); } catch (_) {} }
+  function stat(msg, err) { var el = $("gStat"); el.textContent = msg || ""; el.className = "gstat" + (err ? " err" : ""); }
+  function isDark() { var t = document.documentElement.getAttribute("data-theme"); return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+  function uaText() {
+    var u = navigator.userAgent;
+    var b = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Chrome\//.test(u) ? "Chrome" : /Firefox\//.test(u) ? "Firefox" : /Safari\//.test(u) ? "Safari" : "기타";
+    var o = /Windows/.test(u) ? "Windows" : /iPhone|iPad/.test(u) ? "iOS" : /Mac OS X/.test(u) ? "macOS" : /Android/.test(u) ? "Android" : /Linux/.test(u) ? "Linux" : "기타";
+    return b + " / " + o;
+  }
+  function emailOf(cred) {   // 화면 표시용 (확인은 Apps Script 가 함)
+    try { return JSON.parse(decodeURIComponent(escape(atob(cred.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))))).email || ""; } catch (_) { return ""; }
+  }
+  function showTools(v) { $("login").hidden = true; $("tools").hidden = false; $("who").textContent = (v && (v.email || v.name)) || ""; }
+  var busy = false;
+  async function onGoogle(resp) {
+    if (busy) return;
+    busy = true; stat("회사 계정 확인 중…");
+    var token = resp && resp.credential, email = emailOf(token), exp = Date.now() + HOURS * 3600e3, rs;
+    try {
+      rs = await Promise.all(Object.keys(SESS).map(async function (t) {
+        var res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token: token, ua: uaText(), ver: "포털", tool: t }) });
+        return [t, await res.json()];
+      }));
+    } catch (_) { busy = false; return stat("로그인 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.", true); }
+    var bad = rs.filter(function (x) { return !x[1] || !x[1].ok || !x[1].key; })[0];
+    if (bad) {
+      clearAll(); busy = false;
+      var why = bad[1] && bad[1].reason;
+      return stat(why === "회사 계정 아님" ? "회사 계정(@" + DOMAIN + ")으로만 접속할 수 있습니다." : "로그인할 수 없습니다" + (why ? " (" + why + ")" : "") + ".", true);
+    }
+    try { rs.forEach(function (x) { localStorage.setItem(SESS[x[0]], JSON.stringify({ k: x[1].key, email: email, name: x[1].name || "", exp: exp })); }); } catch (_) {}
+    busy = false; stat("");
+    showTools(current());
+  }
+  var gsi = null;
+  function loadGsi() {
+    if (gsi) return gsi;
+    gsi = new Promise(function (ok, fail) {
+      var sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+      sc.onload = function () {
+        google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onGoogle, auto_select: false, cancel_on_tap_outside: true, hd: DOMAIN, ux_mode: "popup" });
+        ok();
+      };
+      sc.onerror = function () { gsi = null; fail(); };
+      document.head.appendChild(sc);
+    });
+    return gsi;
+  }
+  function renderBtn() {
+    if ($("login").hidden || !window.google || !google.accounts) return;
+    $("gBtn").innerHTML = "";
+    google.accounts.id.renderButton($("gBtn"), { type: "standard", theme: isDark() ? "filled_black" : "outline", size: "large",
+      text: "signin_with", shape: "rectangular", logo_alignment: "left", width: 320, locale: "ko" });
+  }
+  function showLogin(msg) {
+    $("tools").hidden = true; $("login").hidden = false;
+    stat(msg || "로그인 화면을 불러오는 중…");
+    loadGsi().then(function () { renderBtn(); stat(msg || ""); try { google.accounts.id.prompt(); } catch (_) {} })   // 계정 확인 창 자동 표시
+      .catch(function () { stat("Google 로그인 버튼을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.", true); });
+  }
+  new MutationObserver(renderBtn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderBtn);
+  $("logout").addEventListener("click", function () { clearAll(); showLogin(""); });
+  var v = current();
+  if (v) showTools(v); else showLogin("");
+})();
+</script>
 <script>
 (function () {
   var wrap = document.getElementById("thWrap"), btn = document.getElementById("thBtn"), menu = document.getElementById("thMenu");
