@@ -15,12 +15,12 @@
   * { box-sizing:border-box; }
   /* 크리스마스 (12/1 ~ 1/6 에만 보임): 트리를 누르면 눈 + 오르골 연주(공공 저작물 Jingle Bells, 브라우저가 직접 연주) */
   .box { position:relative; z-index:1; }
-  /* 트리: 처음의 약 6배 크기 · 카드 오른쪽 위로 튀어나오게 (로그인 화면에서는 숨김) */
-  .xmas { position:absolute; top:-96px; right:-80px; width:200px; height:200px; display:grid; place-items:center; padding:0;
+  /* 트리: 처음의 약 3배 크기 · 카드 오른쪽 위로 튀어나오게 (로그인 화면에서는 숨김 · 더 키우면 산타 길과 겹침) */
+  .xmas { position:absolute; top:-44px; right:-36px; width:100px; height:100px; display:grid; place-items:center; padding:0;
           border:1px solid transparent; border-radius:16px; background:none; cursor:pointer; }
-  .xmas svg { width:132px; height:144px; }
+  .xmas svg { width:66px; height:72px; }
   .xmas[hidden], .box.locked .xmas { display:none; }
-  @media (max-width:760px) { .xmas { top:-64px; right:-6px; width:140px; height:140px; } .xmas svg { width:100px; height:110px; } }
+  @media (max-width:600px) { .xmas { top:-30px; right:-6px; width:76px; height:76px; } .xmas svg { width:50px; height:55px; } }
   .xmas:hover { border-color:var(--line); }
   .xmas:hover svg { animation:xwig .6s ease-in-out; }
   .xmas[aria-pressed="true"] { border-color:var(--line); background:var(--bg); }
