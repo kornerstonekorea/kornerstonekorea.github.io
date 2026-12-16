@@ -15,9 +15,12 @@
   * { box-sizing:border-box; }
   /* 크리스마스 (12/1 ~ 1/6 에만 보임): 트리를 누르면 눈 + 오르골 연주(공공 저작물 Jingle Bells, 브라우저가 직접 연주) */
   .box { position:relative; z-index:1; }
-  .xmas { position:absolute; top:18px; right:18px; width:34px; height:34px; display:grid; place-items:center; padding:0;
-          border:1px solid transparent; border-radius:8px; background:none; cursor:pointer; }
-  .xmas[hidden] { display:none; }
+  /* 트리: 약 3배 크기 · 카드 오른쪽 위로 튀어나오게 (로그인 화면에서는 숨김) */
+  .xmas { position:absolute; top:-44px; right:-36px; width:100px; height:100px; display:grid; place-items:center; padding:0;
+          border:1px solid transparent; border-radius:16px; background:none; cursor:pointer; }
+  .xmas svg { width:66px; height:72px; }
+  .xmas[hidden], .box.locked .xmas { display:none; }
+  @media (max-width:600px) { .xmas { top:-30px; right:-6px; width:76px; height:76px; } .xmas svg { width:50px; height:55px; } }
   .xmas:hover { border-color:var(--line); }
   .xmas:hover svg { animation:xwig .6s ease-in-out; }
   .xmas[aria-pressed="true"] { border-color:var(--line); background:var(--bg); }
@@ -92,7 +95,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
     </div>
   </div>
 </div>
-<main class="box">
+<main class="box locked">
   <button type="button" class="xmas" id="xmas" hidden aria-pressed="false" title="크리스마스 모드 켜기 (눈 + 음악)" aria-label="크리스마스 모드">
     <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
       <path class="star" d="M11 0.6l1.25 2.6 2.85.35-2.1 1.95.55 2.8L11 6.9 8.45 8.3 9 5.5 6.9 3.55l2.85-.35z" fill="#f4c430"/>
@@ -148,7 +151,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   function emailOf(cred) {   // 화면 표시용 (확인은 Apps Script 가 함)
     try { return JSON.parse(decodeURIComponent(escape(atob(cred.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))))).email || ""; } catch (_) { return ""; }
   }
-  function showTools(v) { $("login").hidden = true; $("tools").hidden = false; $("who").textContent = (v && (v.email || v.name)) || ""; }
+  function showTools(v) { document.querySelector(".box").classList.remove("locked"); $("login").hidden = true; $("tools").hidden = false; $("who").textContent = (v && (v.email || v.name)) || ""; }
   var busy = false;
   async function onGoogle(resp) {
     if (busy) return;
@@ -192,6 +195,8 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
       text: "signin_with", shape: "rectangular", logo_alignment: "left", width: 320, locale: "ko" });
   }
   function showLogin(msg) {
+    var tree = $("xmas"); if (tree && tree.getAttribute("aria-pressed") === "true") tree.click();   // 눈 · 음악 켜져 있으면 끄기
+    document.querySelector(".box").classList.add("locked");   // 로그인 화면에서는 트리 숨김
     $("tools").hidden = true; $("login").hidden = false;
     stat(msg || "로그인 화면을 불러오는 중…");
     loadGsi().then(function () { renderBtn(); stat(msg || ""); try { google.accounts.id.prompt(); } catch (_) {} })   // 계정 확인 창 자동 표시
