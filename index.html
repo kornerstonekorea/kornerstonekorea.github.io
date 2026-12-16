@@ -25,6 +25,15 @@
   .xmas:hover svg { animation:xwig .6s ease-in-out; }
   .xmas[aria-pressed="true"] { border-color:var(--line); background:var(--bg); }
   .xmas[aria-pressed="true"] .star { filter:drop-shadow(0 0 3px #ffd54a); }
+  /* 트리 위 "Click!" 말풍선: 눌러 보고 싶게 살짝 통통 튐 · 한 번 누르면 사라짐 */
+  .xtag { position:absolute; top:-16px; left:50%; transform:translateX(-50%); padding:2px 9px; border-radius:999px;
+          background:#c62828; color:#fff; font:700 12px/1.5 system-ui, sans-serif; letter-spacing:.03em; white-space:nowrap;
+          box-shadow:0 2px 6px rgba(0,0,0,.25); pointer-events:none; animation:xbob 1.4s ease-in-out infinite; }
+  .xtag::after { content:""; position:absolute; left:50%; bottom:-4px; margin-left:-4px; border:4px solid transparent; border-bottom:0; border-top-color:#c62828; }
+  .xmas.seen .xtag, .xmas[aria-pressed="true"] .xtag { display:none; }
+  @media (max-width:600px) { .xtag { top:-14px; font-size:11px; padding:1px 7px; } }
+  @media (prefers-reduced-motion: reduce) { .xtag { animation:none; } }
+  @keyframes xbob { 0%,100% { transform:translate(-50%,0); } 50% { transform:translate(-50%,-5px); } }
   @keyframes xwig { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-8deg); } 75% { transform:rotate(8deg); } }
   #snow { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:40; }
   /* 산타 썰매 (배경 · 카드 뒤): 실루엣 + 반짝이 꼬리 */
@@ -97,6 +106,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
 </div>
 <main class="box locked">
   <button type="button" class="xmas" id="xmas" hidden aria-pressed="false" title="크리스마스 모드 켜기 (눈 + 음악)" aria-label="크리스마스 모드">
+    <span class="xtag" aria-hidden="true">Click!</span>
     <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
       <path class="star" d="M11 0.6l1.25 2.6 2.85.35-2.1 1.95.55 2.8L11 6.9 8.45 8.3 9 5.5 6.9 3.55l2.85-.35z" fill="#f4c430"/>
       <path d="M11 6.5L5.5 12h2.8L4 17h3.3L3 21.5h16L14.7 17H18l-4.3-5h2.8z" fill="#2e8b57"/>
@@ -243,6 +253,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   var d = new Date(), m = d.getMonth(), day = d.getDate();
   if (!(m === 11 || (m === 0 && day <= 6))) return;
   var btn = document.getElementById("xmas"); btn.hidden = false;
+  btn.addEventListener("click", function () { btn.classList.add("seen"); });   // 한 번 누르면 Click! 표시 숨김
   var on = false, cv = null, ctx2 = null, flakes = [], raf = 0, ac = null, master = null, timer = 0, next = 0, idx = 0;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
