@@ -38,6 +38,7 @@
   #snow { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:40; }
   /* 산타 썰매 (배경 · 카드 뒤): 실루엣 + 반짝이 꼬리 */
   #sky { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  #sky .sleigh.two .d3, #sky .sleigh:not(.two) .d2 { display:none; }
   #sky .sleigh { position:absolute; left:0; top:0; opacity:.95; will-change:transform; transform-origin:0 0; }
   #sky .spark { position:absolute; width:4px; height:4px; margin:-2px 0 0 -2px; border-radius:50%; background:#ffd54a;
                 box-shadow:0 0 6px 2px rgba(255,213,74,.7); animation:spark 1.2s ease-out forwards; }
@@ -366,9 +367,11 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
       '<path d="M3.5 3.6 L5 -1.5 L3.6 -4 M5 -1.5 L8.4 -2.8 M3 3.8 L1 -0.8 L-1.4 -2" fill="none" stroke="#d9b48a" stroke-width="1.1"/>' +
       '<path d="M9.5 17 L3 21.5 M11.5 17 L6 22.5 M21.5 17 L29 20 M23.5 16 L31 18" fill="none" stroke="#7d5431" stroke-width="1.6"/>' +
       '<path d="M25.5 12 L29 10" stroke="#f3e6d6" stroke-width="1.6"/><path d="M9 11 L13 9.5" stroke="#c62828" stroke-width="1.4"/></g></defs>' +
-    '<use href="#deer" x="2" y="20"/><use href="#deer" x="34" y="21"/><use href="#deer" x="66" y="22"/>' +
-    '<circle cx="2.2" cy="25.6" r="1.5" fill="#ffd54a"/>' +
-    '<path d="M134 27 Q75 15 8 32" fill="none" stroke="#d4a017" stroke-width=".9"/>' +
+    // 순록: 왼쪽으로 갈 때 3마리, 오른쪽으로 갈 때 2마리 (d3 = 3마리일 때만, d2 = 2마리일 때만)
+    '<use class="d3" href="#deer" x="2" y="20"/><use href="#deer" x="34" y="21"/><use href="#deer" x="66" y="22"/>' +
+    '<circle class="d3" cx="2.2" cy="25.6" r="1.5" fill="#ffd54a"/><circle class="d2" cx="36.2" cy="26.6" r="1.5" fill="#ffd54a"/>' +
+    '<path class="d3" d="M134 27 Q75 15 8 32" fill="none" stroke="#d4a017" stroke-width=".9"/>' +
+    '<path class="d2" d="M134 27 Q90 17 42 33" fill="none" stroke="#d4a017" stroke-width=".9"/>' +
     // 썰매
     '<path d="M112 49 L170 49 L174 36 Q160 38 150 34 L118 34 Q112 38 112 49 Z" fill="#c62828"/>' +
     '<path d="M114 45 L170.5 45" stroke="#f4c430" stroke-width="1.3"/><path d="M118 34 Q113 38 112.6 47" fill="none" stroke="#f4c430" stroke-width="1.2"/>' +
@@ -399,6 +402,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
     var b = document.querySelector(".box").getBoundingClientRect(), h = BASE_H * sc;
     var left = leg === 0;                                           // 0: 박스 위 오른쪽→왼쪽 · 1: 박스 아래 왼쪽→오른쪽
     var y = left ? Math.max(4, b.top - h - 12) : Math.min(innerHeight - h - 4, b.bottom + 12);
+    sl.classList.toggle("two", !left);                              // 왼쪽 → 오른쪽은 순록 2마리
     fly = { t: 0, dur: 12000, sc: sc, left: left, y0: y, amp: 5, ph: Math.random() * 6.28 };
     lastT = performance.now(); sRaf = requestAnimationFrame(step);
   }
