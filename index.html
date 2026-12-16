@@ -131,7 +131,7 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
 /* ----- 회사 계정 로그인: 포털이 문 역할 (2026-12-16)
  *   - 들어오면 회사 Google 계정 확인 → 같은 Apps Script 에서 네 툴 열쇠를 받아 12시간 기억 → 툴 목록 표시
  *   - 툴은 포털에서 눌러 들어올 때만 기억된 열쇠로 바로 열림 (주소 직접 입력 · 기억 없음 → 포털로)
- *   - 접속기록: 툴별로 한 줄씩, 버전 칸 "포털"
+ *   - 접속기록: 로그인 한 번에 한 줄 (툴 칸 "포털" · Apps Script 2026-12-16판 필요, 예전 판이면 툴별 네 줄)
  *   - CLIENT_ID · SCRIPT_URL 은 각 툴 build/settings.json 과 같은 값 (바뀌면 여기도 바꿀 것) ----- */
 (function () {
   var CLIENT_ID = "189315431172-3qcqn5ltvjn0pr0hhmhep08pr6i4d7oj.apps.googleusercontent.com", SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz3tTS3UkVIYdGxmI1OEQDgzf2oCQnLOYv3DAf-lRhoJQp4LO63ydyT9BFj0h1UdsBnlg/exec", DOMAIN = "kornerstonekorea.com", HOURS = 12;
@@ -157,12 +157,16 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
     if (busy) return;
     busy = true; stat("회사 계정 확인 중…");
     var token = resp && resp.credential, email = emailOf(token), exp = Date.now() + HOURS * 3600e3, rs;
+    function ask(t) {
+      return fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ token: token, ua: uaText(), ver: "포털", tool: t }) }).then(function (res) { return res.json(); });
+    }
     try {
-      rs = await Promise.all(Object.keys(SESS).map(async function (t) {
-        var res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ token: token, ua: uaText(), ver: "포털", tool: t }) });
-        return [t, await res.json()];
-      }));
+      // 한 번에 네 툴 열쇠 (접속기록 "포털" 한 줄). 예전 Apps Script 면 툴별로 받음 (네 줄)
+      var all = await ask("포털");
+      if (all && all.ok && all.keys) rs = Object.keys(SESS).map(function (t) { return [t, all.keys[t] ? { ok: true, key: all.keys[t], name: all.name } : { ok: false, reason: "열쇠 없음" }]; });
+      else if (all && all.reason === "알 수 없는 툴") rs = await Promise.all(Object.keys(SESS).map(async function (t) { return [t, await ask(t)]; }));
+      else rs = [["포털", all]];
     } catch (_) { busy = false; return stat("로그인 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.", true); }
     var bad = rs.filter(function (x) { return !x[1] || !x[1].ok || !x[1].key; })[0];
     if (bad) {
