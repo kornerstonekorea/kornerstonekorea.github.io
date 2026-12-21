@@ -52,19 +52,19 @@
   body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
          font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;
          display:flex; align-items:center; justify-content:center; padding:16px; }
-  .box { width:100%; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:32px; }
+  .box { width:100%; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px 32px 20px; }   /* 세로를 줄여 위아래 산타 길 확보 */
   h1 { margin:0 0 4px; font-size:22px; color:var(--accent); }
-  .brand { margin:0 0 24px; font-size:13px; color:var(--muted); }
-  a.tool { display:flex; align-items:center; gap:14px; padding:14px 16px; border:1px solid var(--line); border-radius:10px;
+  .brand { margin:0 0 16px; font-size:13px; color:var(--muted); }
+  a.tool { display:flex; align-items:center; gap:14px; padding:10px 16px; border:1px solid var(--line); border-radius:10px;
            color:var(--ink); text-decoration:none; }
-  a.tool + a.tool { margin-top:10px; }
+  a.tool + a.tool { margin-top:8px; }
   a.tool:hover { border-color:var(--accent); }
   .tool b { display:block; font-size:16px; color:var(--accent); }
   .tool span { font-size:15px; font-weight:600; color:var(--accent); }
   .tool > div { flex:1; min-width:0; }
   .tool .nm { display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .tool em { flex:none; font-style:normal; font-size:11.5px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px; white-space:nowrap; }
-  .tool small { display:block; margin-top:3px; font-size:13px; color:var(--muted); line-height:1.45; }
+  .tool small { display:block; margin-top:2px; font-size:13px; color:var(--muted); line-height:1.45; }
   .foot { margin-top:20px; font-size:12px; color:var(--muted); text-align:center; }
   /* 화면 테마 메뉴 (⋮ → System / Light / Dark) — 각 툴과 같은 모양 */
   .thcorner { position:fixed; top:16px; right:16px; }
@@ -87,7 +87,7 @@
   .note { margin:0; font-size:13px; color:var(--muted); }
   .gstat { min-height:18px; margin-top:10px; font-size:13px; color:var(--muted); }
   .gstat.err { color:#d14343; }
-  .who { margin-top:18px; font-size:12px; color:var(--muted); text-align:center; }
+  .who { margin-top:14px; font-size:12px; color:var(--muted); text-align:center; }
   .who button { border:none; background:none; padding:0 0 0 8px; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; }
 </style>
 <script>
@@ -429,8 +429,10 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   }
   function launch() {
     var sc = innerWidth < 600 ? 1 : innerWidth < 900 ? 1.5 : 2;   // 기본 2배(가로 약 360px), 좁은 화면은 줄임
-    var b = document.querySelector(".box").getBoundingClientRect(), h = BASE_H * sc;
+    var b = document.querySelector(".box").getBoundingClientRect();
     var left = leg === 0;                                           // 0: 박스 위 오른쪽→왼쪽 · 1: 박스 아래 왼쪽→오른쪽
+    var room = (left ? b.top : innerHeight - b.bottom) - 16;        // 세로가 짧은 창: 카드에 가리지 않게 빈 공간에 맞춰 줄임 (최소 0.8배)
+    sc = Math.max(0.8, Math.min(sc, room / BASE_H)); var h = BASE_H * sc;
     var y = left ? Math.max(4, b.top - h - 12) : Math.min(innerHeight - h - 4, b.bottom + 12);
     sl.classList.toggle("two", !left);                              // 왼쪽 → 오른쪽은 순록 2마리
     fly = { t: 0, dur: 12000, sc: sc, left: left, y0: y, amp: 5, ph: Math.random() * 6.28 };
