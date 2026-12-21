@@ -93,7 +93,7 @@
 <script>
 // 화면 테마: 이 사이트(tools.kornerstonekorea.com) 공통 설정 — 여기서 고르면 Q.Tool · M.Tool · M2.Tool · MC.Tool 에도 그대로 적용
 //   tools.theme(공통) + 각 툴이 읽는 mtool.theme · m2tool.theme · mctool.theme 에 같은 값을 저장 (화면 설정만, 데이터와 무관)
-var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "mctool.theme"];
+var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "mctool.theme", "stool.theme"];
 (function () { var t = null; try { t = localStorage.getItem("tools.theme"); } catch (_) {}
   if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); })();
 </script>
@@ -129,6 +129,9 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
     <div class="gstat" id="gStat" role="status"></div>
   </div>
   <div id="tools" hidden>
+  <a class="tool" href="/stool/">
+    <div><div class="nm"><span>Surrogate</span><em>컨넘 매칭</em></div><small>분석할 컨넘마다 조건 컨넘 중 가장 가까운 컨넘을 찾습니다</small></div>
+  </a>
   <a class="tool" href="/qtool/">
     <div><div class="nm"><span>Questionnaire Response Check</span><em>마진 계산 전</em></div><small>내수·수출·원가 자료의 정합성과 이상치를 점검합니다</small></div>
   </a>
@@ -153,10 +156,12 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
 (function () {
   var CLIENT_ID = "189315431172-3qcqn5ltvjn0pr0hhmhep08pr6i4d7oj.apps.googleusercontent.com", SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz3tTS3UkVIYdGxmI1OEQDgzf2oCQnLOYv3DAf-lRhoJQp4LO63ydyT9BFj0h1UdsBnlg/exec", DOMAIN = "kornerstonekorea.com", HOURS = 12;
   var SESS = { "Q.Tool": "qtool.sess", "MC.Tool": "mctool.sess", "M.Tool": "mtool.sess", "M2tool": "m2tool.sess" };
+  // 새 툴(2026-12-21 S.Tool · Surrogate): Apps Script 에 열쇠가 없어도 포털 로그인은 그대로 (열쇠가 오면 함께 기억)
+  var OPT_SESS = { "S.Tool": "stool.sess" };
   var $ = function (id) { return document.getElementById(id); };
   function read(k) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v && v.k && v.exp > Date.now() ? v : null; } catch (_) { return null; } }
   function current() { var vs = Object.keys(SESS).map(function (t) { return read(SESS[t]); }); return vs.every(Boolean) ? vs[0] : null; }
-  function clearAll() { try { Object.keys(SESS).forEach(function (t) { localStorage.removeItem(SESS[t]); }); } catch (_) {} }
+  function clearAll() { try { Object.keys(SESS).concat(Object.keys(OPT_SESS)).forEach(function (t) { localStorage.removeItem(SESS[t] || OPT_SESS[t]); }); } catch (_) {} }
   function stat(msg, err) { var el = $("gStat"); el.textContent = msg || ""; el.className = "gstat" + (err ? " err" : ""); }
   function isDark() { var t = document.documentElement.getAttribute("data-theme"); return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
   function uaText() {
@@ -192,6 +197,8 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
       return stat(why === "회사 계정 아님" ? "회사 계정(@" + DOMAIN + ")으로만 접속할 수 있습니다." : "로그인할 수 없습니다" + (why ? " (" + why + ")" : "") + ".", true);
     }
     try { rs.forEach(function (x) { localStorage.setItem(SESS[x[0]], JSON.stringify({ k: x[1].key, email: email, name: x[1].name || "", exp: exp })); }); } catch (_) {}
+    try { Object.keys(OPT_SESS).forEach(function (t) { var k = all && all.keys && all.keys[t];
+      if (k) localStorage.setItem(OPT_SESS[t], JSON.stringify({ k: k, email: email, name: all.name || "", exp: exp })); else localStorage.removeItem(OPT_SESS[t]); }); } catch (_) {}
     busy = false; stat("");
     showTools(current());
   }
@@ -226,6 +233,16 @@ var THEME_KEYS = ["tools.theme", "qtool.theme", "mtool.theme", "m2tool.theme", "
   new MutationObserver(renderBtn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderBtn);
   $("logout").addEventListener("click", function () { clearAll(); showLogin(""); });
+  // Surrogate: 열쇠가 기억되어 있지 않으면(예전 로그인 · Apps Script 준비 전) 바로 넘어가지 않고 안내
+  document.querySelectorAll('a.tool[href="/stool/"]').forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (read(OPT_SESS["S.Tool"])) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (sessionStorage.getItem("stool.relogin") === "1") return alert("Surrogate 는 아직 준비 중입니다. 잠시 후 다시 시도해 주세요.");
+      try { sessionStorage.setItem("stool.relogin", "1"); } catch (_) {}
+      clearAll(); showLogin("Surrogate 를 처음 열려면 한 번 더 로그인해 주세요.");
+    }, true);
+  });
   var v = current();
   if (v) showTools(v); else showLogin("");
 })();
