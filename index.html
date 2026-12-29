@@ -52,15 +52,15 @@
   .item:focus-visible, .tile:focus-visible { outline:2px solid var(--bar); outline-offset:-2px; }
   .pane { overflow-y:auto; padding:20px 24px 32px; background:repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 6px), var(--bg); }
   .pane h1 { margin:0 0 16px; font-size:17px; font-weight:600; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(236px, 1fr)); gap:14px; max-width:1240px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, 204px); gap:12px; max-width:1240px; }
   .grid[hidden] { display:none; }
-  .tile { display:flex; flex-direction:column; min-height:212px; padding:16px; background:var(--card); border:1px solid var(--line);
+  .tile { display:flex; flex-direction:column; min-height:176px; padding:14px; background:var(--card); border:1px solid var(--line);
           border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.08); color:var(--ink); text-decoration:none; }
   a.tile:hover { border-color:var(--bar); box-shadow:0 3px 12px rgba(0,0,0,.14); }
-  .tile b { font-size:16px; font-weight:600; line-height:1.3; }
-  .tile small { margin-top:6px; font-size:13px; line-height:1.5; color:var(--muted); word-break:keep-all; }
+  .tile b { font-size:15px; font-weight:600; line-height:1.3; }
+  .tile small { margin-top:5px; font-size:12.5px; line-height:1.5; color:var(--muted); word-break:keep-all; }
   .tile .ft { display:flex; align-items:flex-end; justify-content:space-between; margin-top:auto; padding-top:12px; font-size:12.5px; color:var(--muted); }
-  .tile .ft svg { width:42px; height:42px; color:var(--bar); }
+  .tile .ft svg { width:34px; height:34px; color:var(--bar); }
   .tile.soon { align-items:center; justify-content:center; gap:12px; border-style:dashed; box-shadow:none; color:var(--muted); font-size:16px; }
   .tile.soon svg { width:36px; height:36px; }
   @media (max-width:760px) {   /* 휴대폰: 목록을 위로, 가로로 밀어서 고름 */
@@ -76,7 +76,8 @@
     .item[aria-current="true"] { border-bottom-color:var(--bar); }
     .item i { display:none; }
     .pane { padding:16px; min-height:70vh; }
-    .tile { min-height:150px; }
+    .grid { grid-template-columns:1fr; }
+    .tile { min-height:128px; }
   }
   /* 화면 테마 메뉴 (⋮ → System / Light / Dark) — 각 툴과 같은 모양 */
   .thcorner { position:fixed; top:18px; right:16px; z-index:20; }
